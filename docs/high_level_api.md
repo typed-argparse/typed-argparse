@@ -29,6 +29,27 @@ Some observations:
 - If an argument is type-annotated as `List[T]`, it becomes an `nargs="*"` argument, i.e., it allows for zero or more values.
 
 
+## Options with an optional value
+
+Use `nargs="?"` with `const` when a flag can stand alone or take a value.
+
+```python
+from typing import Optional
+from typed_argparse import Parser, TypedArgs, arg
+
+
+class Args(TypedArgs):
+    color: Optional[str] = arg(nargs="?", const="auto")
+
+
+parser = Parser(Args)
+assert parser.parse_args([]).color is None
+assert parser.parse_args(["--color"]).color == "auto"
+assert parser.parse_args(["--color", "always"]).color == "always"
+```
+
+An explicit `default` applies only when the flag is omitted.
+
 ## Positional arguments
 
 By default arguments are option-like, i.e., if the field name is `some_argument` can be specified as `--some-argument <value>` on the command line.

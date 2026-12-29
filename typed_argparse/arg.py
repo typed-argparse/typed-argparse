@@ -23,17 +23,18 @@ class Arg(NamedTuple):
     dynamic_default: Optional[Callable[[], object]]
     dynamic_choices: Optional[Callable[[], Sequence[object]]]
     type: Optional[Callable[[str], object]]
-    nargs: Optional[NArgs]
+    nargs: Union[NArgs, Literal["?"], None]
     help: Optional[str]
     metavar: Optional[str]
     auto_default_help: bool
+    const: Optional[object] = None
 
     def has_default(self) -> bool:
         has_default = self.default is not None
         has_dynamic_default = self.dynamic_default is not None
         return has_default or has_dynamic_default
 
-    def nargs_with_default(self) -> NArgs:
+    def nargs_with_default(self) -> Union[NArgs, Literal["?"]]:
         return self.nargs if self.nargs is not None else "*"
 
     def resolve_default(self) -> object:
@@ -101,6 +102,23 @@ def arg(
     metavar: Optional[str] = ...,
     auto_default_help: bool = ...,
     type: Callable[[str], T],
+) -> T:
+    ...
+
+
+# A flag with an optional value still produces a scalar.
+
+
+@overload
+def arg(
+    *flags: str,
+    nargs: Literal["?"],
+    const: T,
+    default: Optional[T] = ...,
+    type: Optional[Callable[[str], T]] = ...,
+    help: Optional[str] = ...,
+    metavar: Optional[str] = ...,
+    auto_default_help: bool = ...,
 ) -> T:
     ...
 
@@ -400,7 +418,8 @@ def arg(
     help: Optional[str] = None,
     metavar: Optional[str] = None,
     auto_default_help: bool = True,
-    nargs: Optional[NArgs] = None,
+    nargs: Union[NArgs, Literal["?"], None] = None,
+    const: Optional[object] = None,
     default: Optional[object] = None,
     dynamic_default: Optional[Callable[[], object]] = None,
     dynamic_choices: Optional[Callable[[], Sequence[object]]] = None,
@@ -421,7 +440,8 @@ def arg(
         - positional -- Whether the argument should be positional or an option.
         - default -- The default value of the argument.
         - type -- A type (= parser function) to convert from string to the target type.
-        - nargs -- To specify the semantics of repeated arguments.
+        - nargs -- How many values to consume. Use "?" for a flag with an optional value.
+        - const -- The value when a flag with nargs="?" is passed without a value.
         - help -- The help text to show for the argument.
         - metavar -- Display name for the argument placeholder in help text.
     """
@@ -433,6 +453,7 @@ def arg(
         dynamic_choices=dynamic_choices,
         type=type,
         nargs=nargs,
+        const=const,
         help=help,
         auto_default_help=auto_default_help,
         metavar=metavar,
