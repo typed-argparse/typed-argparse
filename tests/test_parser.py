@@ -599,6 +599,34 @@ def test_enum__float_value() -> None:
 # Nargs
 
 
+def test_optional_option_value() -> None:
+    class Args(TypedArgs):
+        abc: Optional[str] = arg(nargs="?", const="default")
+        level: int = arg("-l", nargs="?", const=0, default=1)
+
+    assert parse(Args, []).abc is None
+    assert parse(Args, ["--abc"]).abc == "default"
+    assert parse(Args, ["--abc", "value"]).abc == "value"
+    assert parse(Args, []).level == 1
+    assert parse(Args, ["-l", "--abc"]).level == 0
+    assert parse(Args, ["--level", "3"]).level == 3
+    with argparse_error():
+        parse(Args, ["--level", "invalid"])
+
+
+def test_optional_value_rejects_switches_and_lists() -> None:
+    class Switch(TypedArgs):
+        verbose: bool = arg(nargs="?", const=True)
+
+    class Items(TypedArgs):
+        values: List[int] = arg(nargs="?", const=[1])
+
+    with pytest.raises(ValueError, match="scalar option"):
+        Parser(Switch)
+    with pytest.raises(ValueError, match="scalar option"):
+        Parser(Items)
+
+
 def test_nargs__basic_list_support() -> None:
     class Args(TypedArgs):
         files: List[Path]

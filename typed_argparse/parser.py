@@ -501,6 +501,14 @@ def _build_add_argument_args(
     else:
         is_collection = False
 
+    if arg.nargs == "?":
+        if is_collection or annotation.is_bool or arg.positional:
+            raise ValueError("nargs='?' requires a scalar option")
+        kwargs["nargs"] = "?"
+        kwargs["const"] = arg.const
+    elif arg.const is not None:
+        raise ValueError("const requires nargs='?'")
+
     # Determine is_required
     if annotation.is_bool:
         is_required = False
